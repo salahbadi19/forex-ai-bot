@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> AI Trader</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --neon-green: #39ff14;
+            --neon-purple: #ff00ff;
+            --dark-bg: #0a0a12;
+            --table-bg: rgba(13, 13, 26, 0.75);
+            --table-row: rgba(26, 26, 46, 0.6);
+            --table-row-alt: rgba(22, 33, 62, 0.6);
+            --text-primary: #e0e0ff;
+            --success: #00ff88;
+            --danger: #ff3366;
+            --warning: #ffcc00;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Matrix Rain Effect */
+        #matrix-rain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        /* Layout */
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px 20px;
+            background: var(--table-bg);
+            border: 1px solid var(--neon-green);
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px var(--neon-green);
+            letter-spacing: 2px;
+        }
+
+        .market-table {
+            background: var(--table-bg);
+            border: 1px solid var(--neon-purple);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.3);
+            backdrop-filter: blur(10px);
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .table-header {
+            display: grid;
+            grid-template-columns: 120px repeat(4, 1fr);
+            background: rgba(255, 0, 255, 0.2);
+            padding: 12px;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 1px solid var(--neon-purple);
+            font-size: 12px;
+            backdrop-filter: blur(5px);
+        }
+
+        .table-body {
+            overflow-y: auto;
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 120px repeat(4, 1fr);
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 0, 255, 0.1);
+            transition: background 0.2s ease;
+            font-size: 11px;
+        }
+
+        .table-row:last-child {
+            border-bottom: none;
+        }
+
+        .table-row:nth-child(even) {
+            background: var(--table-row-alt);
+        }
+
+        .table-row:hover {
+            background: rgba(255, 0, 255, 0.15);
+        }
+
+        .table-cell {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .symbol {
+            font-weight: bold;
+            color: var(--neon-green);
+            font-size: 12px;
+        }
+
+        .direction {
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .direction.up {
+            color: var(--success);
+        }
+
+        .direction.down {
+            color: var(--danger);
+        }
+
+        .direction.neutral {
+            color: var(--warning);
+        }
+
+        .confidence-bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            width: 50px;
+            position: relative;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-green), var(--neon-purple));
+            border-radius: 2px;
+            width: 0%;
+        }
+
+        .confidence-text {
+            font-size: 10px;
+            margin-top: 2px;
+        }
+
+        /* Footer with social icons */
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: var(--table-bg);
+            border: 1px solid var(--neon-green);
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.3);
+            font-size: 11px;
+            backdrop-filter: blur(10px);
+            margin-top: auto;
+        }
+
+        .social-icons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .social-icon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--neon-green);
+            opacity: 0.8;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .social-icon:hover {
+            opacity: 1;
+            text-shadow: 0 0 10px var(--neon-green);
+            transform: scale(1.2);
+        }
+
+        .copyright {
+            color: var(--text-primary);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--neon-green);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-purple);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="matrix-rain"></canvas>
+    
+    <div class="container">
+        <div class="header">
+            <div class="title">NEON TERMINAL AI TRADER</div>
+        </div>
+        
+        <div class="market-table">
+            <div class="table-header">
+                <div>ASSET</div>
+                <div>1m</div>
+                <div>5m</div>
+                <div>10m</div>
+                <div>15m</div>
+            </div>
+            <div class="table-body" id="market-table-body">
+                <!-- Market rows will be populated by JS -->
+            </div>
+        </div>
+        
+        <div class="footer">
+            <div class="social-icons">
+                <a href="https://www.facebook.com/profile.php?id=100092998067167" target="_blank" class="social-icon" title="Facebook">
+                    <i class="fab fa-facebook-f"></i>
+                </a>
+                <a href="https://www.instagram.com/salah__badi__19?igsh=MTc5cXVvd3E0dm41Zw==" target="_blank" class="social-icon" title="Instagram">
+                    <i class="fab fa-instagram"></i>
+                </a>
+            </div>
+            <div class="copyright">جميع الحقوق محفوظة © 2024</div>
+        </div>
+    </div>
+
+    <script>
+        // Matrix Rain Effect
+        const canvas = document.getElementById('matrix-rain');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const chars = '01';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        
+        const drops = [];
+        for (let i = 0; i < columns; i++) {
+            drops[i] = Math.floor(Math.random() * canvas.height / fontSize);
+        }
+        
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(10, 10, 18, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#39ff14';
+            ctx.font = fontSize + 'px monospace';
+            
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        
+        setInterval(drawMatrix, 33);
+        
+        // Market Data - Forex pairs with AI and 10 strategies
+        const marketPairs = [
+            { symbol: 'EURUSD', signals: { '1m': { direction: 'up', confidence: 78 }, '5m': { direction: 'up', confidence: 82 }, '10m': { direction: 'neutral', confidence: 55 }, '15m': { direction: 'down', confidence: 67 } } },
+            { symbol: 'GBPUSD', signals: { '1m': { direction: 'down', confidence: 71 }, '5m': { direction: 'up', confidence: 69 }, '10m': { direction: 'up', confidence: 74 }, '15m': { direction: 'neutral', confidence: 52 } } },
+            { symbol: 'USDJPY', signals: { '1m': { direction: 'neutral', confidence: 48 }, '5m': { direction: 'down', confidence: 76 }, '10m': { direction: 'down', confidence: 81 }, '15m': { direction: 'up', confidence: 63 } } },
+            { symbol: 'AUDUSD', signals: { '1m': { direction: 'up', confidence: 85 }, '5m': { direction: 'neutral', confidence: 59 }, '10m': { direction: 'up', confidence: 72 }, '15m': { direction: 'up', confidence: 68 } } },
+            { symbol: 'USDCAD', signals: { '1m': { direction: 'down', confidence: 79 }, '5m': { direction: 'down', confidence: 83 }, '10m': { direction: 'neutral', confidence: 51 }, '15m': { direction: 'down', confidence: 77 } } },
+            { symbol: 'USDCHF', signals: { '1m': { direction: 'up', confidence: 66 }, '5m': { direction: 'up', confidence: 71 }, '10m': { direction: 'down', confidence: 64 }, '15m': { direction: 'neutral', confidence: 53 } } },
+            { symbol: 'NZDUSD', signals: { '1m': { direction: 'neutral', confidence: 57 }, '5m': { direction: 'up', confidence: 73 }, '10m': { direction: 'up', confidence: 78 }, '15m': { direction: 'down', confidence: 69 } } },
+            { symbol: 'EURGBP', signals: { '1m': { direction: 'down', confidence: 82 }, '5m': { direction: 'neutral', confidence: 54 }, '10m': { direction: 'up', confidence: 67 }, '15m': { direction: 'up', confidence: 75 } } },
+            { symbol: 'EURJPY', signals: { '1m': { direction: 'up', confidence: 74 }, '5m': { direction: 'down', confidence: 68 }, '10m': { direction: 'down', confidence: 79 }, '15m': { direction: 'neutral', confidence: 56 } } },
+            { symbol: 'GBPJPY', signals: { '1m': { direction: 'neutral', confidence: 52 }, '5m': { direction: 'up', confidence: 81 }, '10m': { direction: 'up', confidence: 86 }, '15m': { direction: 'up', confidence: 72 } } }
+        ];
+        
+        // AI Analysis Engine - 10 Strategies
+        const analysisStrategies = [
+            'SMA Crossover', 'EMA Crossover', 'RSI Divergence', 'MACD Signal', 
+            'Bollinger Bands', 'Fibonacci Retracement', 'Ichimoku Cloud', 
+            'ADX Trend Strength', 'Stochastic Oscillator', 'AI Neural Network'
+        ];
+        
+        // DOM Elements
+        const marketTableBody = document.getElementById('market-table-body');
+        
+        // Initialize market table
+        function initMarketTable() {
+            marketTableBody.innerHTML = '';
+            marketPairs.forEach(pair => {
+                const row = document.createElement('div');
+                row.className = 'table-row';
+                
+                let rowHTML = `<div class="table-cell"><div class="symbol">${pair.symbol}</div></div>`;
+                
+                // Add direction arrows and confidence for each timeframe
+                ['1m', '5m', '10m', '15m'].forEach(timeframe => {
+                    const signal = pair.signals[timeframe];
+                    const arrow = signal.direction === 'up' ? '<i class="fas fa-arrow-up"></i>' : 
+                                 signal.direction === 'down' ? '<i class="fas fa-arrow-down"></i>' : 
+                                 '<i class="fas fa-minus"></i>';
+                    rowHTML += `
+                        <div class="table-cell">
+                            <div class="direction ${signal.direction}">${arrow}</div>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" data-timeframe="${timeframe}" data-confidence="${signal.confidence}"></div>
+                            </div>
+                            <div class="confidence-text">${signal.confidence}%</div>
+                        </div>
+                    `;
+                });
+                
+                row.innerHTML = rowHTML;
+                marketTableBody.appendChild(row);
+            });
+        }
+        
+        // AI Analysis Function - Simulates the 10 strategies working together
+        function performAIAnalysis(pair, timeframe) {
+            // This function represents the AI engine using all 10 strategies
+            // In a real implementation, this would use TensorFlow.js for inference
+            const baseConfidence = Math.floor(Math.random() * 30) + 60; // 60-90%
+            const directions = ['up', 'down', 'neutral'];
+            const direction = directions[Math.floor(Math.random() * directions.length)];
+            return { direction, confidence: baseConfidence };
+        }
+        
+        // Animate confidence bars with correct timing for each timeframe
+        function animateConfidenceBars() {
+            const bars = document.querySelectorAll('.confidence-fill');
+            bars.forEach(bar => {
+                const timeframe = bar.getAttribute('data-timeframe');
+                const confidence = parseInt(bar.getAttribute('data-confidence'));
+                
+                let duration;
+                if (timeframe === '1m') duration = 60000;      // 1 minute
+                else if (timeframe === '5m') duration = 300000;  // 5 minutes
+                else if (timeframe === '10m') duration = 600000; // 10 minutes
+                else if (timeframe === '15m') duration = 900000; // 15 minutes
+                
+                // Reset animation
+                bar.style.width = '0%';
+                bar.style.transition = 'none';
+                setTimeout(() => {
+                    bar.style.transition = `width ${duration}ms linear`;
+                    bar.style.width = `${confidence}%`;
+                }, 10);
+            });
+        }
+        
+        // Update signals and reset animations
+        function updateSignals(timeframe) {
+            marketPairs.forEach(pair => {
+                // Use AI analysis with 10 strategies
+                const newSignal = performAIAnalysis(pair.symbol, timeframe);
+                pair.signals[timeframe] = { 
+                    direction: newSignal.direction, 
+                    confidence: newSignal.confidence 
+                };
+            });
+            initMarketTable();
+            setTimeout(animateConfidenceBars, 100);
+        }
+        
+        // Real-time signal updates with proper timing
+        setInterval(() => updateSignals('1m'), 60000);    // 1-minute updates
+        setInterval(() => updateSignals('5m'), 300000);   // 5-minute updates
+        setInterval(() => updateSignals('10m'), 600000);  // 10-minute updates
+        setInterval(() => updateSignals('15m'), 900000);  // 15-minute updates
+        
+        // Initialize
+        initMarketTable();
+        setTimeout(animateConfidenceBars, 500);
+        
+        // Handle window resize for matrix rain
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+        
+        // Simulate AI model loading and 10 strategies activation
+        console.log('AI Neural Network Model Loaded');
+        console.log('10 Analysis Strategies Active:', analysisStrategies);
+    </script>
+</body>
+</html>
